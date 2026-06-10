@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>钰瓷士 · 器物年鉴 Vol.2</title>
+<style>
+  :root{
+    --ink:#14110e;
+    --ink2:#1e1913;
+    --gold:#c9a063;
+    --gold-dim:#8a6f47;
+    --paper:#f5f0e6;
+    --txt:#d8cdbb;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(120% 90% at 50% 0%, var(--ink2) 0%, var(--ink) 60%, #0c0a08 100%);
+    color:var(--txt);
+    font-family:"Songti SC","Noto Serif SC","STSong",serif;
+    overflow:hidden;
+    user-select:none;
+    -webkit-user-select:none;
+  }
+
+  /* ---------- header ---------- */
+  header{
+    position:fixed;top:0;left:0;right:0;height:56px;z-index:30;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 20px;
+    background:linear-gradient(to bottom, rgba(12,10,8,.85), rgba(12,10,8,0));
+  }
+  .brand{display:flex;align-items:baseline;gap:10px}
+  .brand .seal{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:30px;height:30px;border:1px solid var(--gold-dim);border-radius:4px;
+    color:var(--gold);font-size:15px;letter-spacing:0;
+    background:rgba(201,160,99,.06);
+  }
+  .brand h1{font-size:16px;font-weight:600;letter-spacing:3px;color:var(--gold)}
+  .brand small{font-size:11px;letter-spacing:1px;color:var(--gold-dim);font-family:Georgia,serif;font-style:italic}
+  .tools{display:flex;gap:8px}
+  .tools button{
+    background:rgba(201,160,99,.07);border:1px solid rgba(201,160,99,.3);
+    color:var(--gold);width:34px;height:34px;border-radius:6px;cursor:pointer;
+    font-size:15px;line-height:1;transition:.2s;
+  }
+  .tools button:hover{background:rgba(201,160,99,.18)}
+
+  /* ---------- stage / book ---------- */
+  #stage{
+    position:absolute;inset:56px 0 86px 0;
+    display:flex;align-items:center;justify-content:center;
+    perspective:2600px;
+  }
+  #book{
+    position:relative;
+    width:min(92vw, calc(154vh - 290px));
+    aspect-ratio:2/1;
+    transition:transform .65s cubic-bezier(.4,.1,.2,1);
+    transform-style:preserve-3d;
+    filter:drop-shadow(0 30px 50px rgba(0,0,0,.65));
+  }
+  #book.at-cover{transform:translateX(-25%)}
+  #book.at-back{transform:translateX(25%)}
+
+  .page{
+    position:absolute;top:0;height:100%;width:50%;
+    background:var(--paper);overflow:hidden;
+  }
+  .page.left{left:0;border-radius:6px 0 0 6px}
+  .page.right{left:50%;border-radius:0 6px 6px 0}
+  .page img{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none}
+  .page.empty{visibility:hidden}
+  /* 书脊内侧阴影 */
+  .page.left::after,.page.right::after{
+    content:"";position:absolute;top:0;bottom:0;width:7%;pointer-events:none;
+  }
+  .page.left::after{right:0;background:linear-gradient(to left, rgba(0,0,0,.18), transparent)}
+  .page.right::after{left:0;background:linear-gradient(to right, rgba(0,0,0,.18), transparent)}
+
+  /* 两侧余页厚度 */
+  .stack{
+    position:absolute;top:1.2%;height:97.6%;width:0;pointer-events:none;
+    transition:width .4s;
+    background:repeating-linear-gradient(to right, #e8e1d2 0 1px, #cfc6b2 1px 2px);
+  }
+  #stackL{right:100%;border-radius:3px 0 0 3px;box-shadow:-2px 4px 10px rgba(0,0,0,.4)}
+  #stackR{left:100%;border-radius:0 3px 3px 0;box-shadow:2px 4px 10px rgba(0,0,0,.4)}
+
+  /* ---------- flipper ---------- */
+  .flipper{
+    position:absolute;top:0;height:100%;width:50%;z-index:10;
+    transform-style:preserve-3d;
+    transition:transform .62s cubic-bezier(.45,.05,.3,1);
+  }
+  .flipper.fwd{left:50%;transform-origin:left center}
+  .flipper.bwd{left:0;transform-origin:right center}
+  .face{
+    position:absolute;inset:0;background:var(--paper);overflow:hidden;
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  }
+  .face img{width:100%;height:100%;display:block;object-fit:cover}
+  .face.back{transform:rotateY(180deg)}
+  .face .shade{
+    position:absolute;inset:0;opacity:0;transition:opacity .62s;pointer-events:none;
+  }
+  .fwd .face.front .shade{background:linear-gradient(to left, rgba(0,0,0,.0), rgba(0,0,0,.35))}
+  .fwd .face.back  .shade{background:linear-gradient(to right, rgba(0,0,0,.0), rgba(0,0,0,.35))}
+  .bwd .face.front .shade{background:linear-gradient(to right, rgba(0,0,0,.0), rgba(0,0,0,.35))}
+  .bwd .face.back  .shade{background:linear-gradient(to left, rgba(0,0,0,.0), rgba(0,0,0,.35))}
+  .flipper.go.fwd{transform:rotateY(-180deg)}
+  .flipper.go.bwd{transform:rotateY(180deg)}
+  .flipper.go .shade{opacity:1}
+
+  /* ---------- click hotspots ---------- */
+  .hot{position:absolute;top:0;bottom:0;width:50%;z-index:20;cursor:pointer}
+  #hotL{left:0}
+  #hotR{right:0}
+  .hot .hint{
+    position:absolute;top:50%;transform:translateY(-50%);
+    font-size:26px;color:var(--gold);opacity:0;transition:.25s;
+    text-shadow:0 0 12px rgba(0,0,0,.8);
+  }
+  #hotL .hint{left:14px}
+  #hotR .hint{right:14px}
+  .hot:hover .hint{opacity:.85}
+
+  /* ---------- footer ---------- */
+  footer{
+    position:fixed;left:0;right:0;bottom:0;height:86px;z-index:30;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+    background:linear-gradient(to top, rgba(12,10,8,.9), rgba(12,10,8,0));
+  }
+  .bar{display:flex;align-items:center;gap:14px;width:min(640px,86vw)}
+  .bar button{
+    background:none;border:none;color:var(--gold);font-size:20px;cursor:pointer;
+    padding:4px 8px;transition:.2s;
+  }
+  .bar button:hover{transform:scale(1.2)}
+  #slider{
+    flex:1;-webkit-appearance:none;appearance:none;height:2px;border-radius:2px;
+    background:linear-gradient(to right, var(--gold) var(--pct,0%), rgba(201,160,99,.25) var(--pct,0%));
+    cursor:pointer;
+  }
+  #slider::-webkit-slider-thumb{
+    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    background:var(--gold);border:2px solid var(--ink);box-shadow:0 0 8px rgba(201,160,99,.7);
+  }
+  #label{font-size:12px;letter-spacing:2px;color:var(--gold-dim)}
+
+  /* ---------- thumbnails drawer ---------- */
+  #drawer{
+    position:fixed;left:0;right:0;bottom:0;z-index:40;
+    background:rgba(14,12,9,.96);border-top:1px solid rgba(201,160,99,.25);
+    transform:translateY(100%);transition:transform .35s ease;
+    padding:14px 16px 18px;
+  }
+  #drawer.open{transform:translateY(0)}
+  #drawer .strip{
+    display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;
+    scrollbar-width:thin;scrollbar-color:var(--gold-dim) transparent;
+  }
+  #drawer .strip img{
+    height:96px;aspect-ratio:1/1;object-fit:cover;border-radius:4px;cursor:pointer;
+    border:2px solid transparent;opacity:.75;transition:.2s;flex:0 0 auto;
+  }
+  #drawer .strip img:hover{opacity:1}
+  #drawer .strip img.cur{border-color:var(--gold);opacity:1}
+  #drawer .num{font-size:10px;color:var(--gold-dim);text-align:center;margin-top:3px}
+
+  /* ---------- loading ---------- */
+  #loading{
+    position:fixed;inset:0;z-index:50;background:var(--ink);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+    transition:opacity .6s;
+  }
+  #loading.hide{opacity:0;pointer-events:none}
+  #loading .seal{
+    width:64px;height:64px;border:1px solid var(--gold-dim);border-radius:8px;
+    display:flex;align-items:center;justify-content:center;
+    color:var(--gold);font-size:30px;letter-spacing:2px;
+    animation:pulse 1.6s ease-in-out infinite;
+  }
+  #loading p{font-size:12px;letter-spacing:4px;color:var(--gold-dim)}
+  @keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+
+  /* ---------- portrait: single page ---------- */
+  @media (max-aspect-ratio: 4/5){
+    #book{width:min(94vw, calc(100vh - 200px));aspect-ratio:1/1}
+    #book.at-cover,#book.at-back{transform:none}
+    .brand small{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="seal">钰</span>
+    <h1>钰瓷士 · 器物年鉴</h1>
+    <small>Jade Porcelainist · Vol. 2</small>
+  </div>
+  <div class="tools">
+    <button id="btnThumbs" title="缩略图 (T)">▦</button>
+    <button id="btnFull" title="全屏 (F)">⛶</button>
+  </div>
+</header>
+
+<div id="stage">
+  <div id="book">
+    <div class="stack" id="stackL"></div>
+    <div class="stack" id="stackR"></div>
+    <div class="page left"><img id="imgL" alt=""></div>
+    <div class="page right"><img id="imgR" alt=""></div>
+  </div>
+  <div class="hot" id="hotL"><span class="hint">‹</span></div>
+  <div class="hot" id="hotR"><span class="hint">›</span></div>
+</div>
+
+<footer>
+  <div class="bar">
+    <button id="btnPrev" title="上一页 (←)">‹</button>
+    <input type="range" id="slider" min="0" value="0">
+    <button id="btnNext" title="下一页 (→)">›</button>
+  </div>
+  <div id="label"></div>
+</footer>
+
+<div id="drawer"><div class="strip" id="strip"></div></div>
+
+<div id="loading">
+  <div class="seal">钰</div>
+  <p>器物年鉴 · 装帧中</p>
+</div>
+
+<script>
+const TOTAL = 136;
+// 原 PDF 在第 10 页(龙生九子)前少导出了一张空白页,这里用显式页序列补回:
+// 0 = 空白纸页, 使 10 页起的跨页恢复 (11,12)(13,14)… 的原设计配对
+const SEQ = (() => {
+  const a = [];
+  for (let n = 1; n <= 9; n++) a.push(n);
+  a.push(0);
+  for (let n = 10; n <= TOTAL; n++) a.push(n);
+  return a;
+})();
+const SPREADS = (SEQ.length + 1) / 2;    // 封面单页 + 68 个跨页
+const pageSpread = {};
+SEQ.forEach((n, i) => { if (n) pageSpread[n] = i === 0 ? 0 : Math.ceil(i / 2); });
+const src   = n => `pages/${String(n).padStart(3,"0")}.jpg`;
+const tsrc  = n => `thumbs/${String(n).padStart(3,"0")}.jpg`;
+
+const book   = document.getElementById("book");
+const imgL   = document.getElementById("imgL");
+const imgR   = document.getElementById("imgR");
+const pgL    = imgL.parentElement;
+const pgR    = imgR.parentElement;
+const stackL = document.getElementById("stackL");
+const stackR = document.getElementById("stackR");
+const slider = document.getElementById("slider");
+const label  = document.getElementById("label");
+const drawer = document.getElementById("drawer");
+const strip  = document.getElementById("strip");
+
+let spread = 0;
+let flipping = false;
+const isPortrait = () => matchMedia("(max-aspect-ratio: 4/5)").matches;
+
+// 横屏:spread 模式;竖屏:逐页模式(用 page 序号 1..TOTAL)
+let single = isPortrait();
+let page = 1;
+
+slider.max = single ? TOTAL : SPREADS - 1;
+
+function pagesAt(s){
+  if (s === 0) return [null, SEQ[0]];
+  return [SEQ[2*s-1] ?? null, SEQ[2*s] ?? null];
+}
+
+const cache = new Set();
+function preload(n){
+  if (!n || n < 1 || n > TOTAL || cache.has(n)) return;
+  cache.add(n);
+  const im = new Image();
+  im.src = src(n);
+}
+function preloadAround(){
+  if (single){
+    for (let p = page - 2; p <= page + 3; p++) preload(p);
+  } else {
+    for (let s = spread - 1; s <= spread + 2; s++){
+      const [l, r] = pagesAt(Math.max(0, Math.min(SPREADS - 1, s)));
+      preload(l); preload(r);
+    }
+  }
+}
+
+function setImg(el, n){
+  // n: 页码 | 0 = 空白纸页(显示白纸) | null = 无页(封面/封底外侧,整页隐藏)
+  const pg = el.parentElement;
+  pg.classList.toggle("empty", n === null);
+  if (n){ el.src = src(n); el.style.display = ""; }
+  else  { el.removeAttribute("src"); el.style.display = "none"; }
+}
+
+function render(){
+  if (single){
+    setImg(imgR, null);
+    pgL.style.width = "100%";
+    setImg(imgL, page);
+    book.classList.remove("at-cover","at-back");
+    slider.value = page;
+    label.textContent = `${page} / ${TOTAL}`;
+  } else {
+    pgL.style.width = "";
+    const [l, r] = pagesAt(spread);
+    setImg(imgL, l); setImg(imgR, r);
+    book.classList.toggle("at-cover", l === null);
+    book.classList.toggle("at-back",  r === null);
+    slider.value = spread;
+    label.textContent =
+      spread === 0 ? `封面 · 共 ${TOTAL} 页` :
+      (l && r) ? `${l} – ${r}  /  ${TOTAL}` :
+      `${l || r}  /  ${TOTAL}`;
+    const maxW = book.clientWidth * 0.018;
+    stackL.style.width = (spread / (SPREADS-1)) * maxW + "px";
+    stackR.style.width = (1 - spread / (SPREADS-1)) * maxW + "px";
+  }
+  slider.style.setProperty("--pct",
+    (slider.value / slider.max * 100) + "%");
+  [...strip.children].forEach(d => {
+    const n = +d.dataset.n;
+    d.firstChild.classList.toggle("cur",
+      single ? n === page : pageSpread[n] === spread);
+  });
+  preloadAround();
+}
+
+function makeFace(cls, n){
+  const f = document.createElement("div");
+  f.className = "face " + cls;
+  if (n){
+    const im = new Image();
+    im.src = src(n);
+    f.appendChild(im);
+  }
+  const sh = document.createElement("div");
+  sh.className = "shade";
+  f.appendChild(sh);
+  return f;
+}
+
+function flip(dir){            // dir: +1 下一跨页, -1 上一跨页
+  if (flipping) return;
+  const ns = spread + dir;
+  if (ns < 0 || ns > SPREADS - 1) return;
+  flipping = true;
+
+  const [cl, cr] = pagesAt(spread);
+  const [nl, nr] = pagesAt(ns);
+
+  const fl = document.createElement("div");
+  fl.className = "flipper " + (dir > 0 ? "fwd" : "bwd");
+  if (dir > 0){
+    fl.appendChild(makeFace("front", cr));   // 当前右页正面
+    fl.appendChild(makeFace("back",  nl));   // 翻过去是新左页
+    setImg(imgR, nr);                        // 垫底:新右页
+    book.classList.toggle("at-back", nr === null);
+    book.classList.remove("at-cover");
+  } else {
+    fl.appendChild(makeFace("front", cl));
+    fl.appendChild(makeFace("back",  nr));
+    setImg(imgL, nl);
+    book.classList.toggle("at-cover", nl === null);
+    book.classList.remove("at-back");
+  }
+  book.appendChild(fl);
+  requestAnimationFrame(() => requestAnimationFrame(() => fl.classList.add("go")));
+
+  const done = () => {
+    spread = ns;
+    fl.remove();
+    flipping = false;
+    render();
+  };
+  fl.addEventListener("transitionend", e => {
+    if (e.propertyName === "transform") done();
+  }, { once:false });
+  setTimeout(() => { if (flipping && fl.isConnected) done(); }, 900); // 兜底
+}
+
+function next(){
+  if (single){ if (page < TOTAL){ page++; render(); } }
+  else flip(1);
+}
+function prev(){
+  if (single){ if (page > 1){ page--; render(); } }
+  else flip(-1);
+}
+function jump(v){
+  if (single){ page = v; }
+  else if (!flipping && Math.abs(v - spread) === 1){ flip(v - spread); return; }
+  else {
+    // 终止进行中的翻页动画,避免其完成回调覆盖本次跳转
+    book.querySelectorAll(".flipper").forEach(f => f.remove());
+    flipping = false;
+    spread = v;
+  }
+  render();
+}
+
+/* ---------- events ---------- */
+document.getElementById("hotR").onclick = next;
+document.getElementById("hotL").onclick = prev;
+document.getElementById("btnNext").onclick = next;
+document.getElementById("btnPrev").onclick = prev;
+slider.oninput = () => jump(+slider.value);
+
+document.getElementById("btnFull").onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen();
+};
+document.getElementById("btnThumbs").onclick = () => drawer.classList.toggle("open");
+document.addEventListener("click", e => {
+  if (drawer.classList.contains("open") &&
+      !drawer.contains(e.target) &&
+      e.target.id !== "btnThumbs") drawer.classList.remove("open");
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); next(); }
+  else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); prev(); }
+  else if (e.key === "Home") jump(single ? 1 : 0);
+  else if (e.key === "End")  jump(single ? TOTAL : SPREADS - 1);
+  else if (e.key === "f" || e.key === "F") document.getElementById("btnFull").click();
+  else if (e.key === "t" || e.key === "T") drawer.classList.toggle("open");
+  else if (e.key === "Escape") drawer.classList.remove("open");
+});
+
+let tx = null;
+document.getElementById("stage").addEventListener("touchstart", e => tx = e.touches[0].clientX, {passive:true});
+document.getElementById("stage").addEventListener("touchend", e => {
+  if (tx === null) return;
+  const dx = e.changedTouches[0].clientX - tx;
+  if (dx < -40) next(); else if (dx > 40) prev();
+  tx = null;
+}, {passive:true});
+
+addEventListener("resize", () => {
+  const p = isPortrait();
+  if (p !== single){
+    if (p){ const [l, r] = pagesAt(spread); page = l || r || 1; }
+    else  { spread = pageSpread[page] ?? 0; }
+    single = p;
+    slider.max = single ? TOTAL : SPREADS - 1;
+    if (single) slider.min = 1; else slider.min = 0;
+  }
+  render();
+});
+
+/* ---------- thumbnails ---------- */
+for (let n = 1; n <= TOTAL; n++){
+  const wrap = document.createElement("div");
+  wrap.dataset.n = n;
+  const im = new Image();
+  im.loading = "lazy";
+  im.src = tsrc(n);
+  im.onclick = () => {
+    jump(single ? n : pageSpread[n]);
+    drawer.classList.remove("open");
+  };
+  const num = document.createElement("div");
+  num.className = "num";
+  num.textContent = n;
+  wrap.appendChild(im); wrap.appendChild(num);
+  strip.appendChild(wrap);
+}
+
+/* ---------- init ---------- */
+if (single){ slider.min = 1; slider.value = 1; }
+const first = new Image();
+first.src = src(1);
+first.onload = () => {
+  render();
+  document.getElementById("loading").classList.add("hide");
+};
+first.onerror = first.onload;
+</script>
+</body>
+</html>
